@@ -101,17 +101,7 @@ jobs:
             echo "published=false" >> "$GITHUB_OUTPUT"
           fi
 
-      # 发版门禁不在这里 —— 它只挂在 `package.json#scripts.prepublishOnly` 上，
-      # 而 `npm publish` 一定会执行 prepublishOnly，所以本地发 / CI 发 / 用
-      # `cs kyvault run … -- npm publish` 发走的是同一条路径、同一个脚本。
-      #
-      # 2026-09-26 这里曾是第三个副本（外加一段硬编码文件清单的旧 tag 兜底）。
-      # 那种「多处各拦一道」看起来更安全，实际上是把「拦什么」拆成了好几份：
-      # 1.5.0 推上去时 tarball 漏了 `assets/`，硬编码数组里恰好没写 assets，
-      # CI 一路绿而 npm 页面上少三张截图。所以删掉了，真源只剩
-      # CortexOS/scripts/release-gate/prepublish-gate.mjs（各仓一份拷贝，
-      # 漂移由 check-release-gate-sync.mjs 兜）。
-      #
+      # 本地与 CI 的 npm publish 均执行包内 prepublishOnly。
       # 老 tag（树里还没有 prepublishOnly）现在按当年的事实原样发布 —— 那本来就是对的。
 
       # npm 根据 GitHub OIDC 身份签发短期发布凭据；不再依赖仓库级 NPM_TOKEN。

@@ -232,7 +232,6 @@
 - 新增 `<h1 align="center">` 居中标题与双语 slogan
 - 8 个徽章从 `flat-square` 换成 `for-the-badge`
 - 新增 `scripts/readme-gate.mjs`，挂在 `prepublishOnly` 上
-  - 真源：`cs rule open_source_project_baseline`（README 首屏金字塔）
   - 4 条契约：居中品牌 / `for-the-badge` 徽章 / 前 80 行有 Why This 对比表 / 有 `README.en.md`
   - 逃生舱：`README_GATE=off`（仅限明确不需要包装的内部包）
 
@@ -1091,7 +1090,7 @@ llm-deepseek:
 
 ### 变更
 
-- README 按开源项目基线重写（`cs rule open_source_project_baseline` 的 README 金字塔）：
+- README 按开源项目基线重写：
   产品截图首图 + 居中标题与定位 + 徽章 + 「为什么需要它」对比矩阵 + 三条能力 + 30 秒上手，
   技术细节全部保留、移到首屏以下
 - Quickstart 改成**可直接运行**的真实步骤（含接入 `dsh.profile.bundles` 那一步，
