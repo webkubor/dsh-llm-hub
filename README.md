@@ -1,29 +1,28 @@
-<p align="center">
-  <img src="https://img.webkubor.online/oss/dsh-llm-hub/banner.png" alt="dsh-llm-hub" width="100%" />
-</p>
+<h1 align="center">dsh-llm-hub</h1>
 
+<p align="center"><strong>简体中文</strong> / <a href="README.en.md">English</a></p>
 
-<h1 align="center">🔌 dsh-llm-hub</h1>
+<p align="center">给 DSH 模型页补上官方适配器缺的那半：网关健康、模型目录、余额。</p>
 
 <p align="center">
-  <strong>给 DSH 模型页补上官方适配器缺的那半。</strong><br/>
-  <sub>Gateway health, model catalog, balance — the half the built-in adapter leaves out.</sub>
-</p>
-<p align="center">
-  <a href="https://www.npmjs.com/package/@dsh-plugins/dsh-llm-hub"><img src="https://img.shields.io/npm/v/%40dsh-plugins%2Fdsh-llm-hub?style=for-the-badge&color=4C7EF3&logo=npm&label=npm" alt="npm" /></a>
-  <a href="https://www.npmjs.com/package/@dsh-plugins/dsh-llm-hub"><img src="https://img.shields.io/npm/dm/%40dsh-plugins%2Fdsh-llm-hub?style=for-the-badge&color=6d7f9c&label=downloads" alt="downloads" /></a>
-  <img src="https://img.shields.io/badge/DSH-%E2%89%A50.1.1--rc.2-4d6bfe?style=for-the-badge" alt="DSH" />
-  <img src="https://img.shields.io/badge/runtime_deps-0-5A9E6F?style=for-the-badge" alt="zero deps" />
-  <img src="https://img.shields.io/badge/license-MIT-777?style=for-the-badge" alt="MIT" />
+  <a href="https://www.npmjs.com/package/@dsh-plugins/dsh-llm-hub"><img src="https://img.shields.io/npm/v/%40dsh-plugins%2Fdsh-llm-hub?style=flat&color=4C7EF3&logo=npm&label=npm" alt="npm" /></a>
+  <a href="https://www.npmjs.com/package/@dsh-plugins/dsh-llm-hub"><img src="https://img.shields.io/npm/dm/%40dsh-plugins%2Fdsh-llm-hub?style=flat&color=6d7f9c&label=downloads" alt="downloads" /></a>
+  <a href="https://github.com/webkubor/dsh-llm-hub/actions/workflows/ci.yml?query=branch%3Amain"><img src="https://github.com/webkubor/dsh-llm-hub/actions/workflows/ci.yml/badge.svg?branch=main" alt="main 分支 CI 状态" /></a>
+  <img src="https://img.shields.io/badge/DSH-%E2%89%A50.1.1--rc.2-4d6bfe?style=flat" alt="DSH" />
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-777?style=flat" alt="MIT" /></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/deepseek-ai/deepseek-harness"><img src="https://img.shields.io/badge/DeepSeek_Harness-Plugin-4d6bfe?style=for-the-badge" alt="DSH Plugin" /></a>
-  <a href="https://github.com/topics/dsh-plugin"><img src="https://img.shields.io/badge/topic-dsh--plugin-4d6bfe?style=for-the-badge" alt="dsh-plugin" /></a>
-  <a href="https://awesome-dsh-plugin.com"><img src="https://awesome-dsh-plugin.com/badge.svg" alt="Awesome DSH Plugin 社区收录" /></a>
-  <a href="https://github.com/topics/llm-gateway"><img src="https://img.shields.io/badge/topic-llm--gateway-4C7EF3?style=for-the-badge" alt="llm-gateway" /></a>
-  &nbsp;·&nbsp; <a href="README.en.md">English</a> · <a href="CHANGELOG.md">更新日志</a>
+  <strong><a href="#装">安装</a></strong> · <a href="#用法">快速上手</a> · <a href="CHANGELOG.md">更新日志</a> · <a href="LICENSE">MIT</a>
 </p>
+
+<p align="center">
+  <img src="https://img.webkubor.online/oss/dsh-llm-hub/v060/models-piai-cards.png" alt="装上之后的模型页：每张 provider 卡片下方多出一行 —— 协议、接入地址、已配模型数、余额，右侧是探测与拉取目录" />
+  <br />
+  <sub>装上之后的模型页：每张 provider 卡片下方多出一行 —— 协议、接入地址、已配模型数、余额，右侧是探测与拉取目录</sub>
+</p>
+
+## 和官方适配器比
 
 DSH 的模型页上，官方适配器有一半事情没做。这个插件把它补上：
 
@@ -37,12 +36,6 @@ DSH 的模型页上，官方适配器有一半事情没做。这个插件把它�
 | 本月花了多少 token | 没有 | **用量统计 + 前 5 个最常用模型 + CSV 导出** |
 | 不可用的 provider | 仍在下拉里 | **下拉里静默摘掉，卡片上标红 + 原因** |
 | 外部 agent CLI（codex/claude/agy） | 装不装无感 | **装了就出现子代理工具** |
-
-<p align="center">
-  <img src="https://img.webkubor.online/oss/dsh-llm-hub/v060/models-piai-cards.png" alt="装上之后的模型页：每张 provider 卡片下方多出一行 —— 协议、接入地址、已配模型数、余额，右侧是探测与拉取目录" width="100%" />
-  <br />
-  <sub>装上之后的模型页：每张 provider 卡片下方多出一行 —— 协议、接入地址、已配模型数、余额，右侧是探测与拉取目录</sub>
-</p>
 
 ## 装
 
@@ -512,6 +505,8 @@ npx -y @deepseek-ai/dsh plugin --profile "$PROFILE" add dsh-bloom-theme @dsh-plu
 
 
 ---
+
+DSH 社区目录收录：[Awesome DSH Plugin](https://awesome-dsh-plugin.com)。
 
 ## License
 

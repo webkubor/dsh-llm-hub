@@ -1,14 +1,28 @@
+<h1 align="center">dsh-llm-hub</h1>
+
+<p align="center"><a href="README.md">简体中文</a> / <strong>English</strong></p>
+
+<p align="center">Gateway health, model catalog, balance — the half DSH's built-in adapter leaves out.</p>
+
 <p align="center">
-  <img src="https://img.webkubor.online/oss/dsh-llm-hub/banner.png" alt="dsh-llm-hub" width="100%" />
+  <a href="https://www.npmjs.com/package/@dsh-plugins/dsh-llm-hub"><img src="https://img.shields.io/npm/v/%40dsh-plugins%2Fdsh-llm-hub?style=flat&color=4C7EF3&logo=npm&label=npm" alt="npm" /></a>
+  <a href="https://www.npmjs.com/package/@dsh-plugins/dsh-llm-hub"><img src="https://img.shields.io/npm/dm/%40dsh-plugins%2Fdsh-llm-hub?style=flat&color=6d7f9c&label=downloads" alt="downloads" /></a>
+  <a href="https://github.com/webkubor/dsh-llm-hub/actions/workflows/ci.yml?query=branch%3Amain"><img src="https://github.com/webkubor/dsh-llm-hub/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status on main" /></a>
+  <img src="https://img.shields.io/badge/DSH-%E2%89%A50.1.1--rc.2-4d6bfe?style=flat" alt="DSH" />
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-777?style=flat" alt="MIT" /></a>
 </p>
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/@dsh-plugins/dsh-llm-hub"><img src="https://img.shields.io/npm/v/@dsh-plugins/dsh-llm-hub?style=flat-square&color=4C7EF3&label=npm" alt="npm" /></a>
-  <img src="https://img.shields.io/badge/deps-0-5A9E6F?style=flat-square" alt="zero deps" />
-  <img src="https://img.shields.io/badge/license-MIT-777?style=flat-square" alt="MIT" />
-  <a href="https://awesome-dsh-plugin.com"><img src="https://awesome-dsh-plugin.com/badge.svg" alt="Awesome DSH Plugin" /></a>
-  &nbsp;·&nbsp; <a href="README.md">中文</a> · <a href="CHANGELOG.md">Changelog</a>
+  <strong><a href="#install">Install</a></strong> · <a href="#usage">Quick start</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="LICENSE">MIT</a>
 </p>
+
+<p align="center">
+  <img src="https://img.webkubor.online/oss/dsh-llm-hub/v060/models-piai-cards.png" alt="The models page after install: each provider card gains a row — protocol, endpoint, configured models, balance, with probe and catalog actions on the right" />
+  <br />
+  <sub>The models page after install: each provider card gains a row — protocol, endpoint, configured models, balance, with probe and catalog actions on the right</sub>
+</p>
+
+## Compared with the official adapter
 
 On DSH's Models page, the official adapters leave half the job undone. This plugin finishes it:
 
@@ -19,12 +33,6 @@ On DSH's Models page, the official adapters leave half the job undone. This plug
 | Is the gateway up, how fast | button does nothing | **measured latency & status** |
 | How many models it serves | invisible | **71 measured** (11 hand-typed) |
 | Why it can't be probed | no hint | **says "no baseURL"** |
-
-<p align="center">
-  <img src="https://img.webkubor.online/oss/dsh-llm-hub/v060/models-piai-cards.png" alt="The models page after install: each provider card gains a row — protocol, endpoint, configured models, balance, with probe and catalog actions on the right" width="100%" />
-  <br />
-  <sub>The models page after install: each provider card gains a row — protocol, endpoint, configured models, balance, with probe and catalog actions on the right</sub>
-</p>
 
 ## Install
 
@@ -273,6 +281,8 @@ but no Release was created" is recoverable by re-running.
   `factory(require)` and is never bundled into the artifact. At the current size
   no build step is warranted; if it ever splits into several files, add esbuild
   (`format: 'iife'`, with React and friends marked external).
+
+Listed in the DSH community directory: [Awesome DSH Plugin](https://awesome-dsh-plugin.com).
 
 ## License
 
