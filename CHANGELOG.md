@@ -2,6 +2,18 @@
 
 本项目遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [1.11.4](https://github.com/webkubor/dsh-llm-hub/compare/v1.11.3...v1.11.4) (2026-12-04)
+
+
+### 📝 Documentation
+
+* **readme:** 首屏按 readme-gate v2 重排 ([595452b](https://github.com/webkubor/dsh-llm-hub/commit/595452b42b536afd082fd2618cdc13e21a80068a))
+
+
+### 🧱 重构
+
+* 让公开仓可独立运行与维护 ([19e1d12](https://github.com/webkubor/dsh-llm-hub/commit/19e1d12e9de7bb7b81d39722dbff189d20af5337))
+
 ## [1.11.3](https://github.com/webkubor/dsh-llm-hub/compare/v1.11.2...v1.11.3) (2026-11-28)
 
 ### 修复
