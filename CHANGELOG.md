@@ -2,6 +2,13 @@
 
 本项目遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [1.13.2](https://github.com/webkubor/dsh-llm-hub/compare/v1.13.1...v1.13.2) (2026-12-08)
+
+
+### 🐛 Bug Fixes
+
+* 用量统计在 web profile 下从未启用 —— 不再 import 宿主包，spec 按官方 DomainSpec 写成纯对象([#36](https://github.com/webkubor/dsh-llm-hub/issues/36)) ([ef49150](https://github.com/webkubor/dsh-llm-hub/commit/ef49150efcc75045fc1f77a9fb077cda5a35bcf4)), closes [#33](https://github.com/webkubor/dsh-llm-hub/issues/33)
+
 ## [1.13.1](https://github.com/webkubor/dsh-llm-hub/compare/v1.13.0...v1.13.1) (2026-12-08)
 
 
