@@ -82,7 +82,12 @@ mount, with a manual refresh).
 **pi-ai bypass card** — under any pi-ai provider card (modelgo / minimax /
 zai-coding-cn …): a standing row with the configured model count and key state,
 a **Probe gateway** button reporting reachability, latency and the remote
-catalog size, and — modelgo only — **Fetch catalog** with one-click id copy.
+catalog size, and **Fetch catalog** with one-click id copy. Ticking models
+and **Save to config** writes the gateway's `name` / `contextWindow` / `maxTokens` along with
+each id and adds `input: [text, image]` for chat families known to accept images — otherwise
+DSH's `read_image` refuses with "model does not declare image input". Unknown modalities are
+left unwritten for pi-ai's catalog or the provider's `defaultInput` to answer; the picker's
+"New models accept images by default" switch writes `defaultInput` in one click.
 Providers without a `baseURL` (zai-coding-cn) show an honest "cannot probe"
 hint instead.
 
@@ -228,17 +233,33 @@ kernel import at all: the empty capability advertisement is inlined.
 
 ## Known limitation
 
-**Discovery candidates cannot carry `inputModalities`.** The llm service keeps
-only `id`/`name`/`contextWindow`/`maxTokens`. So a `deepseek-flash` added
-through the button lands as a **text-only** entry, while it actually accepts
-image input. Patch it by hand afterwards:
+**When the listing returns only ids, modalities cannot be fetched.** `/v1/models` has no
+cross-vendor modality field (checked 2026-12-08: modelgo / Zhipu / MiniMax return ids only,
+modelgo also `contextWindow`). So:
+
+- models added through the official **Discover** button still land as **text-only** entries
+  unless the endpoint declares `inputModalities` (the DeepSeek route uses that field; this
+  plugin's picker only writes the `llm-pi-ai` section);
+- this plugin's picker adds `input` from a conservative family table: Claude 3+ / GPT-4o, 4.1,
+  4.5, 5+ / Gemini / GLM-4V, 4.5V+, 5+ / Grok 4 / Step-1V, 1.5, 2, 3, 5 families → image; embedding / rerank /
+  image-gen / video-gen / speech / realtime → text only. Models outside the table get no
+  `input` — it does not pretend to know;
+- for those, set `defaultInput: [text, image]` once per provider (the picker's "New models
+  accept images by default" switch), then untick image on individual text-only models:
 
 ```yaml
-llm-deepseek:
-  models:
-    - id: deepseek-flash
-      inputModalities: [ text, image ]
+llm-pi-ai:
+  providers:
+    my-gateway:
+      defaultInput: [text, image]
+      models:
+        - id: some-text-only-model
+          input: [text]
 ```
+
+**Saving never drops hand-written fields.** Existing models only gain what they lack
+(`contextWindow` / `maxTokens` / `input`); `name` is replaced only when it is still the
+old placeholder `name === id`. To backfill an old config, fetch the catalog again and save.
 
 This is a limit of the harness's discovery contract itself (the official pi-ai
 route has it too); no plugin can fix it.

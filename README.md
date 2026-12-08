@@ -110,7 +110,7 @@ DSH 自己已经具备全部机制，缺的只是"官方适配器没去用它们
 
 - 常驻行：`pi-ai · 显示名 · 已配 N 个模型 · Key ✓/✗`
 - **探测网关**：实时 GET 网关目录端点（`/v1/models` 与 `/models` 按 baseURL 形态自动回退），报告可达性、延迟与在售数量
-- **modelgo 专属**：**拉取目录**列出网关在售模型（实测 71 个，手填仅 11 个），**复制全部 id** 后可直接粘贴整理
+- **拉取目录 → 勾选保存**：列出网关在售模型（modelgo 实测 71 个，手填仅 11 个），勾选后**保存到配置**时连同网关给的 `name` / `contextWindow` / `maxTokens` 一起写入，并给有把握的对话模型补上 `input: [text, image]`——否则 DSH 的 `read_image` 会报「模型未声明图片输入」。拿不准的模态不乱写，交给 pi-ai 内置目录或 provider 的 `defaultInput`；弹窗里的「新模型默认接受图片」一键写 `defaultInput`。**复制全部 id** 仍可用于手工整理
 - zai-coding-cn 这类没写 baseURL 的 provider 显示"无法探测"提示，模型仍走手填
 
 ![DeepSeek 卡片上的余额行](https://img.webkubor.online/oss/dsh-llm-hub/v051/models-deepseek-balance.png)
@@ -149,9 +149,10 @@ baseURL 与 apiKey 的解析顺序与适配器自身一致，且**每次调用�
 三条只读路由，全部 `GET`/`HEAD` 限定 + 同源校验（与余额路由同一套纪律），
 provider profile 每次调用惰性重读 `llm-pi-ai` 段：
 
-- `GET /api/dsh-llm-hub/pi-ai/status?provider=<id>` → `{ ok, displayName, api, baseURL, apiKeyEnv, keyConfigured, modelCount }`
+- `GET /api/dsh-llm-hub/pi-ai/status?provider=<id>` → `{ ok, displayName, api, baseURL, apiKeyEnv, keyConfigured, modelCount, modelIds, defaultInput }`（`defaultInput` 为 null 表示没设，pi-ai 回退 `[text]`）
 - `GET /api/dsh-llm-hub/pi-ai/probe?provider=<id>` → `{ ok, reachable, latencyMs, remoteCount?, sample?, code?, error? }`
-- `GET /api/dsh-llm-hub/pi-ai/catalog?provider=<id>` → `{ ok, latencyMs, models: [{ id, name?, contextWindow?, maxTokens? }] }`
+- `GET /api/dsh-llm-hub/pi-ai/catalog?provider=<id>` → `{ ok, latencyMs, models: [{ id, name?, contextWindow?, maxTokens?, inputModalities?, input }] }`（`inputModalities` 只放网关自己声明的；`input` 是保存时会写的模态，`null` 表示不写）
+- `POST /api/dsh-llm-hub/pi-ai/models` ← `{ provider, ids, models?, defaultInput? }`：只动 `models`（既有字段保留、只补缺）与显式传入的 `defaultInput`（`null` = 清除），profile 其余字段原样
 
 密钥解析与官方一致：凭据服务（`apiKeyEnv` 引用）→ 进程环境变量。
 
@@ -433,16 +434,23 @@ alias 成带 `--dangerously-skip-permissions` 的形式），而 launchd 起的�
 
 ## 已知限制
 
-**发现候选承载不了 `inputModalities`。** llm 服务只保留
-`id`/`name`/`contextWindow`/`maxTokens` 四个字段。所以通过按钮加入的 `deepseek-flash`
-会落成**纯文本**条目，而它实际支持图像输入。加入后请手动补：
+**目录端点只回 id 时，模态拉不到。** `/v1/models` 没有跨厂商的模态字段（2026-12-08 实测 modelgo / 智谱 / MiniMax 都只回 id，modelgo 另带 `contextWindow`）。所以：
+
+- 官方「发现」按钮加进来的模型，若端点没声明 `inputModalities`，仍会落成**纯文本**条目（DeepSeek 官方路由用 `inputModalities` 字段，本插件的勾选保存只管 `llm-pi-ai` 段）；
+- 本插件的勾选保存会按家族表补 `input`：Claude 3+ / GPT-4o、4.1、4.5、5+ / Gemini / GLM-4V、4.5V+、5+ / Grok 4 / Step-1V、1.5、2、3、5 系 → 图片；embedding / rerank / 生图 / 生视频 / 语音 / 实时 → 仅文本。表外的模型不写 `input`，不冒充知道；
+- 表外模型要读图，给 provider 设一次 `defaultInput: [text, image]`（勾选弹窗的「新模型默认接受图片」开关），再对个别纯文本模型单独取消图片：
 
 ```yaml
-llm-deepseek:
-  models:
-    - id: deepseek-flash
-      inputModalities: [ text, image ]
+llm-pi-ai:
+  providers:
+    my-gateway:
+      defaultInput: [text, image]
+      models:
+        - id: some-text-only-model
+          input: [text]
 ```
+
+**勾选保存不会删人填的字段。** 既有模型只补缺（`contextWindow` / `maxTokens` / `input`），`name` 仅在它还是旧版写的 `name === id` 占位时才换成网关名字。老配置想补齐能力：重新拉一次目录 → 保存即可。
 
 这是 harness 发现契约本身的限制（官方 pi-ai 那条路同样如此），插件层无法修正。
 

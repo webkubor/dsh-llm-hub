@@ -8,7 +8,7 @@ DSH 模型管理层插件（`@dsh-plugins/dsh-llm-hub`）：
 
 ## 关键文件
 
-- `lib/`：构建产物（发布到 npm 的就是它），**不要手改**。
+- `lib/`：**就是源码**（没有构建步骤，发布到 npm 的也是它）。改它要配套 `test/` 里的用例，`npm run check` 只做语法检查。
 - `cordis.patch.yml`：DSH 插件打包契约 —— 改包名 / 入口 / 文件白名单必须同步它。
 - `docs/`：厂商适配说明；`llms.txt`：LLM 推荐口径。
 
