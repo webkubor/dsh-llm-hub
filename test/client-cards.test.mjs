@@ -813,3 +813,15 @@ test('pi-ai 卡：上游明确说没有套餐（available:false）时不显示�
 	assert.equal(findByClass(tree, 'dsh-llm-hub-quota-group'), undefined, '不印厂商原话，也没有空进度条')
 	assert.equal(textsOf(tree).includes('no active token plan subscription'), false)
 })
+
+test('用量卡：未启用时不再整卡消失，显示「用量统计未启用」+ 原因', () => {
+	const hub = bootstrap()
+	const tree = hub.renderSlot('dsh-llm-hub-usage', [{ ready: false, reason: '宿主未提供 storageDomain 服务' }, false, null])
+	assert.ok(tree, '未启用也要渲染，而不是 null')
+	const texts = textsOf(tree)
+	assert.deepEqual(texts, ['usageDisabled', '宿主未提供 storageDomain 服务'])
+	assert.equal(findByClass(tree, 'dsh-llm-hub-usage--unavailable').props.title, '宿主未提供 storageDomain 服务')
+	// 没有原因（接口异常等）时只显示标题，不留空的冒号
+	const bare = bootstrap().renderSlot('dsh-llm-hub-usage', [{ ready: false }, false, null])
+	assert.deepEqual(textsOf(bare), ['usageDisabled'])
+})

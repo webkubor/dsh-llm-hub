@@ -221,7 +221,14 @@ storageDomain 的 per-record table。**不算钱** —— 开源 DSH 的 llm 服
 - **清空记录**：POST + `window.confirm` 两段式，避免被预取或前进后退误删。
 
 storageDomain 用**局部注入** —— 缺席时本插件其余功能（余额 / 可用性 /
-harness）照常工作，没有用量统计只是少一张卡，不会让整个 boot 失败。
+harness）照常工作，不会让整个 boot 失败；用量卡显示「用量统计未启用」和原因
+（宿主没提供 storageDomain / open 失败），而不是整卡消失。
+
+domain spec 按官方 `DomainSpec` 写成**纯对象**，记录 schema 是 zod（本插件唯一的运行时依赖）。
+不 `import('@deepseek-ai/dsh-storage-domain')`：宿主从 0.2 起不再把宿主包投影进 profile
+（`dsh-app-boot` 启动时会清掉 `.dsh-module-fallback`），从插件安装位置 import 得到
+`ERR_MODULE_NOT_FOUND` —— 1.11.4 及之前在 web profile 下用量统计因此从未启用。读记录走
+`entries()`：宿主 0.2.2 的 KvTable 没有 `list()`，旧代码的三处 `table.list()` 对真宿主恒为空。
 
 ## 余额预警（1.0.0 起）
 
@@ -458,11 +465,11 @@ llm-pi-ai:
 
 ```sh
 npm run check     # 两半语法
-npm test          # 回归测试（node:test，零依赖）
+npm test          # 回归测试（node:test，除包自身的 zod 外无额外依赖）
 npm run deploy    # 同步到 web profile
 ```
 
-测试在 `test/`，零依赖（只用 `node:test` + `node:assert`），CI 里跑。每条用例都钉住一个
+测试在 `test/`，除包自身的运行时依赖（zod）外零依赖（只用 `node:test` + `node:assert`），CI 里跑。每条用例都钉住一个
 **真实踩过的坑** —— 判定链很长（凭据 → 探测 → 余额 → 运行期），任何一环退化都不会有编译
 错误，只会静默地把能用的模型藏起来，或者把不能用的留在下拉里：
 
