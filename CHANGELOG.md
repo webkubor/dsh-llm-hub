@@ -2,6 +2,13 @@
 
 本项目遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [1.12.0](https://github.com/webkubor/dsh-llm-hub/compare/v1.11.4...v1.12.0) (2026-12-08)
+
+
+### ✨ Features
+
+* 拉取目录保存模型时带上 contextWindow 与输入模态，修复 read_image 报「模型未声明图片输入」([#32](https://github.com/webkubor/dsh-llm-hub/issues/32)) ([e49b8f6](https://github.com/webkubor/dsh-llm-hub/commit/e49b8f68daf9f1a423cd5a93eac07c0a1ea3dd8d)), closes [#31](https://github.com/webkubor/dsh-llm-hub/issues/31)
+
 ## [1.11.4](https://github.com/webkubor/dsh-llm-hub/compare/v1.11.3...v1.11.4) (2026-12-04)
 
 
