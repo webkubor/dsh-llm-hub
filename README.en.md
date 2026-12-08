@@ -268,7 +268,7 @@ route has it too); no plugin can fix it.
 
 ```sh
 npm run check     # syntax of both halves
-npm test          # regression tests (node:test, zero dependencies)
+npm test          # regression tests (node:test; only the package's own zod dependency)
 npm run deploy    # sync into the web profile
 ```
 
