@@ -10,19 +10,6 @@ export const AVAILABILITY_TTL_MS: number
 export const STUCK_PROBE_MS: number
 export const REQUEST_TIMEOUT_MS: number
 
-export interface UsageRecord {
-	id: string
-	provider: string
-	model: string
-	month: string
-	tokensIn: number
-	tokensOut: number
-	tokensTotal: number
-	costUsd: number
-	calls: number
-	updatedAt: number
-}
-
 /** 一条用量记录（与宿主 storage-domain 读回时的 valueSchema 一致）。 */
 export interface UsageRecord {
 	id: string
