@@ -2,6 +2,13 @@
 
 本项目遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [1.13.0](https://github.com/webkubor/dsh-llm-hub/compare/v1.12.0...v1.13.0) (2026-12-08)
+
+
+### ✨ Features
+
+* **usage:** add live context window, TTFT, tok/s, cache rate, and 5h window popover ([5e022d9](https://github.com/webkubor/dsh-llm-hub/commit/5e022d9ec8c008ee7a9462b5f9c246e9aedbeb86))
+
 ## [1.12.0](https://github.com/webkubor/dsh-llm-hub/compare/v1.11.4...v1.12.0) (2026-12-08)
 
 
