@@ -59,7 +59,10 @@ test('② inferInputModalities：整族接受图片的对话模型 → [text, im
 		'glm-5', 'glm-5.4', 'glm-5.3-flashx-legal', 'glm-4.5v', 'glm-4.6v', 'glm-4v-plus',
 		'grok-4.7',
 		'step-3.7-flash', 'step-5-preview', 'step-1v-8k',
-		'GPT-5.4' // 大小写无关
+		'GPT-5.4', // 大小写无关
+		// 网关常加的厂商标（"/" 分隔）先剥掉再认；"." 分隔的只在整条 id 认不出时才剥
+		'modelgo/claude-fable-5', 'minimax-code/glm-5.4', 'anthropic/claude-opus-4.8',
+		'modelgo.claude-fable-5', 'vendor.glm-5.4'
 	]) {
 		assert.deepEqual(mod.inferInputModalities(id), ['text', 'image'], id)
 	}
@@ -71,7 +74,8 @@ test('② inferInputModalities：非对话模型 → [text]，且先于家族规
 		'gemini-3-pro-image', 'gemini-3.1-flash-lite-image', 'minimax-h3-image',
 		'doubao-seedance-2.5-flash', 'doubao-seedream-5.5', 'heygen-video-1', 'wan2.7-i2v', 'wan3.0-video-prime', 'veo-3.1-lite',
 		'text-embedding-3-large', 'text-embedding-005', 'gemini-embedding-001', 'qwen3.7-text-embedding-flash', 'qwen3.7-text-rerank',
-		'speech-2.8-hd', 'qwen3.8-omni-flash-realtime', 'tts-1', 'whisper-1'
+		'speech-2.8-hd', 'qwen3.8-omni-flash-realtime', 'tts-1', 'whisper-1',
+		'bge-reranker-v2-m3', 'vendor/gpt-image-2.5-flare' // reranker 变体；带厂商标的非对话模型
 	]) {
 		assert.deepEqual(mod.inferInputModalities(id), ['text'], id)
 	}
@@ -87,6 +91,10 @@ test('② inferInputModalities：拿不准的一律 undefined，留给 pi-ai 内
 		'gpt-3.5-turbo', 'gpt-4', 'gpt-4-0613', // 老模型不整族断言
 		'claude-2', 'claude-2.1', 'claude-instant-1.2',
 		'grok-3', 'step-1-8k',
+		// 点号不是先剥再认的分隔符：gpt-image-2.5-flare 这类名字不能被剥成 5-flare（上面已断言它 → [text]）
+		'modelgo/MiniMax-M4', 'vendor/kimi-k3', 'openai/gpt-4',
+		// 连字符不是厂商标：my-claude-proxy 不算 claude
+		'my-claude-proxy', 'my-glm-5-proxy',
 		'', 'mystery-model'
 	]) {
 		assert.equal(mod.inferInputModalities(id), undefined, id)
@@ -99,6 +107,10 @@ test('③ modelConfigEntry：目录元数据 → pi-ai 条目；拿不准的 inp
 	assert.deepEqual(mod.modelConfigEntry({ id: 'glm-4.5', name: 'GLM-4.5' }), { id: 'glm-4.5', name: 'GLM-4.5' })
 	// 网关声明的模态压过家族推断：声明了 text 就写 text
 	assert.deepEqual(mod.modelConfigEntry({ id: 'claude-x', inputModalities: ['text'] }), { id: 'claude-x', input: ['text'] })
+	// 只留 pi-ai 认识的模态：audio 写进去会被 pi-ai 的 schema 整条拒绝；过滤后为空就回到家族推断
+	assert.deepEqual(mod.modelConfigEntry({ id: 'mystery', inputModalities: ['audio', 'image'] }), { id: 'mystery', input: ['image'] })
+	assert.deepEqual(mod.modelConfigEntry({ id: 'claude-x', inputModalities: ['audio'] }), { id: 'claude-x', input: ['text', 'image'] })
+	assert.deepEqual(mod.modelConfigEntry({ id: 'MiniMax-M4', inputModalities: ['audio'] }), { id: 'MiniMax-M4' })
 	assert.deepEqual(mod.modelConfigEntry({ id: 'mystery', inputModalities: ['text', 'image'] }), { id: 'mystery', input: ['text', 'image'] })
 	// 非法容量被丢弃，不写 0 / 负数（pi-ai 的 schema 会拒绝）
 	assert.deepEqual(mod.modelConfigEntry({ id: 'm', contextWindow: 0, maxTokens: -1 }), { id: 'm' })
@@ -274,6 +286,14 @@ test('④ 显式空 ids = 清空（用户取消了全部勾选），这是明确
 	assert.deepEqual(written(host).models, [])
 })
 
+test('④ 重复 id 去重：pi-ai 对「列出重复模型」整条判非法，一行重复会让整个 provider 起不来', async () => {
+	const host = await boot({ 'llm-pi-ai': { providers: { 'modelgo-gateway': { ...MODELGO, models: [] } } } })
+	await post(host, { provider: 'modelgo-gateway', ids: ['gpt-6-astra', 'glm-5.4', 'gpt-6-astra'] })
+	assert.deepEqual(written(host).models.map((m) => m.id), ['gpt-6-astra', 'glm-5.4'], '保留首次出现的顺序')
+	await post(host, { provider: 'modelgo-gateway', models: [{ id: 'a' }, { id: 'b' }, { id: 'a' }] })
+	assert.deepEqual(written(host).models.map((m) => m.id), ['a', 'b'])
+})
+
 test('④ 坏 JSON → 400', async () => {
 	const host = await boot()
 	const handler = host.routes.get(MODELS_PATH)
@@ -281,4 +301,54 @@ test('④ 坏 JSON → 400', async () => {
 	let status = 0
 	await handler(request, { writeHead: (code) => { status = code }, end: () => {} })
 	assert.equal(status, 400)
+})
+
+/** GET 一条 pi-ai 旁路路由（与宿主同形：query 在 request.url 里）。 */
+async function get(host, path) {
+	const handler = host.routes.get(path.slice(0, path.indexOf('?')))
+	assert.ok(handler, `路由未注册: ${path}`)
+	let status = 0
+	let body = ''
+	await handler({ method: 'GET', url: path, headers: {} }, {
+		writeHead: (code) => { status = code },
+		end: (payload) => { body = payload ?? '' }
+	})
+	return { status, body: body === '' ? null : JSON.parse(body) }
+}
+
+const STATUS_PATH = '/api/dsh-llm-hub/pi-ai/status'
+const CATALOG_PATH = '/api/dsh-llm-hub/pi-ai/catalog'
+
+test('④ GET status：回显路由的 defaultInput（勾选弹窗据此定初值）；没设是 null，不是 [text]', async () => {
+	const host = await boot({ 'llm-pi-ai': { providers: { 'modelgo-gateway': { ...MODELGO, defaultInput: ['text', 'image'] } } } })
+	const reply = await get(host, `${STATUS_PATH}?provider=modelgo-gateway`)
+	assert.equal(reply.status, 200)
+	assert.equal(reply.body.ok, true)
+	assert.deepEqual(reply.body.defaultInput, ['text', 'image'])
+	assert.deepEqual(reply.body.modelIds, ['glm-5.4', 'kimi-k3'])
+	assert.equal((await get(await boot(), `${STATUS_PATH}?provider=modelgo-gateway`)).body.defaultInput, null)
+	assert.equal((await get(host, `${STATUS_PATH}?provider=nope`)).body.ok, false)
+})
+
+test('④ GET catalog：每条带保存时会写的 input（拿不准为 null）；inputModalities 只放网关声明且 pi-ai 认识的', async () => {
+	const host = await boot()
+	globalThis.fetch = async () => new Response(JSON.stringify({ data: [
+		{ id: 'modelgo/claude-fable-5', context_length: 1000000 },
+		{ id: 'MiniMax-M4', input_modalities: ['audio'] }, // 不是 pi-ai 模态：两处都不出现
+		{ id: 'gpt-image-2.5-flare' },
+		{ id: 'mystery-vision', architecture: { input_modalities: ['text', 'image'] } }
+	] }), { status: 200, headers: { 'content-type': 'application/json' } })
+	try {
+		const reply = await get(host, `${CATALOG_PATH}?provider=modelgo-gateway`)
+		assert.equal(reply.status, 200)
+		assert.equal(reply.body.ok, true)
+		assert.deepEqual(reply.body.models, [
+			{ id: 'modelgo/claude-fable-5', contextWindow: 1000000, input: ['text', 'image'] },
+			{ id: 'MiniMax-M4', input: null },
+			{ id: 'gpt-image-2.5-flare', input: ['text'] },
+			{ id: 'mystery-vision', inputModalities: ['text', 'image'], input: ['text', 'image'] }
+		])
+	} finally {
+		delete globalThis.fetch
+	}
 })

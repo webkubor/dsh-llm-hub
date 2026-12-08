@@ -149,7 +149,7 @@ baseURL 与 apiKey 的解析顺序与适配器自身一致，且**每次调用�
 三条只读路由，全部 `GET`/`HEAD` 限定 + 同源校验（与余额路由同一套纪律），
 provider profile 每次调用惰性重读 `llm-pi-ai` 段：
 
-- `GET /api/dsh-llm-hub/pi-ai/status?provider=<id>` → `{ ok, displayName, api, baseURL, apiKeyEnv, keyConfigured, modelCount }`
+- `GET /api/dsh-llm-hub/pi-ai/status?provider=<id>` → `{ ok, displayName, api, baseURL, apiKeyEnv, keyConfigured, modelCount, modelIds, defaultInput }`（`defaultInput` 为 null 表示没设，pi-ai 回退 `[text]`）
 - `GET /api/dsh-llm-hub/pi-ai/probe?provider=<id>` → `{ ok, reachable, latencyMs, remoteCount?, sample?, code?, error? }`
 - `GET /api/dsh-llm-hub/pi-ai/catalog?provider=<id>` → `{ ok, latencyMs, models: [{ id, name?, contextWindow?, maxTokens?, inputModalities?, input }] }`（`inputModalities` 只放网关自己声明的；`input` 是保存时会写的模态，`null` 表示不写）
 - `POST /api/dsh-llm-hub/pi-ai/models` ← `{ provider, ids, models?, defaultInput? }`：只动 `models`（既有字段保留、只补缺）与显式传入的 `defaultInput`（`null` = 清除），profile 其余字段原样
@@ -437,7 +437,7 @@ alias 成带 `--dangerously-skip-permissions` 的形式），而 launchd 起的�
 **目录端点只回 id 时，模态拉不到。** `/v1/models` 没有跨厂商的模态字段（2026-12-08 实测 modelgo / 智谱 / MiniMax 都只回 id，modelgo 另带 `contextWindow`）。所以：
 
 - 官方「发现」按钮加进来的模型，若端点没声明 `inputModalities`，仍会落成**纯文本**条目（DeepSeek 官方路由用 `inputModalities` 字段，本插件的勾选保存只管 `llm-pi-ai` 段）；
-- 本插件的勾选保存会按家族表补 `input`：Claude 3+ / GPT-4o、4.1、4.5、5+ / Gemini / GLM-4V、4.5V+、5+ / Grok 4 / Step 2+ → 图片；embedding / rerank / 生图 / 生视频 / 语音 / 实时 → 仅文本。表外的模型不写 `input`，不冒充知道；
+- 本插件的勾选保存会按家族表补 `input`：Claude 3+ / GPT-4o、4.1、4.5、5+ / Gemini / GLM-4V、4.5V+、5+ / Grok 4 / Step-1V、1.5、2、3、5 系 → 图片；embedding / rerank / 生图 / 生视频 / 语音 / 实时 → 仅文本。表外的模型不写 `input`，不冒充知道；
 - 表外模型要读图，给 provider 设一次 `defaultInput: [text, image]`（勾选弹窗的「新模型默认接受图片」开关），再对个别纯文本模型单独取消图片：
 
 ```yaml

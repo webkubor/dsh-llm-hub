@@ -82,7 +82,7 @@ mount, with a manual refresh).
 **pi-ai bypass card** — under any pi-ai provider card (modelgo / minimax /
 zai-coding-cn …): a standing row with the configured model count and key state,
 a **Probe gateway** button reporting reachability, latency and the remote
-catalog size, and — modelgo only — **Fetch catalog** with one-click id copy. Ticking models
+catalog size, and **Fetch catalog** with one-click id copy. Ticking models
 and **Save to config** writes the gateway's `name` / `contextWindow` / `maxTokens` along with
 each id and adds `input: [text, image]` for chat families known to accept images — otherwise
 DSH's `read_image` refuses with "model does not declare image input". Unknown modalities are
@@ -241,7 +241,7 @@ modelgo also `contextWindow`). So:
   unless the endpoint declares `inputModalities` (the DeepSeek route uses that field; this
   plugin's picker only writes the `llm-pi-ai` section);
 - this plugin's picker adds `input` from a conservative family table: Claude 3+ / GPT-4o, 4.1,
-  4.5, 5+ / Gemini / GLM-4V, 4.5V+, 5+ / Grok 4 / Step 2+ → image; embedding / rerank /
+  4.5, 5+ / Gemini / GLM-4V, 4.5V+, 5+ / Grok 4 / Step-1V, 1.5, 2, 3, 5 families → image; embedding / rerank /
   image-gen / video-gen / speech / realtime → text only. Models outside the table get no
   `input` — it does not pretend to know;
 - for those, set `defaultInput: [text, image]` once per provider (the picker's "New models

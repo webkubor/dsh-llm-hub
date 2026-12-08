@@ -689,13 +689,16 @@ test('信息位：只读 —— 不该再发切换请求', () => {
 /** 找一张卡里的某个按钮：按文案 key 找（词典桩把 key 原样返回），且必须可点。 */
 const findButton = (tree, label) => flatten(tree).find((n) => n && n.props && typeof n.props.onClick === 'function' && textsOf(n).includes(label))
 
-/** 起一张拉到了目录的 pi-ai 卡，并记下写路由收到的载荷。 */
-function catalogCard({ status = STATUS, catalog, seed = [], choice } = {}) {
+/** 起一张拉到了目录的 pi-ai 卡，并记下写路由收到的载荷。`reply` 是写路由的应答（默认 ok）。 */
+function catalogCard({ status = STATUS, catalog, seed = [], choice, reply } = {}) {
 	const bodies = []
 	const hub = bootstrap({
 		seed: [status, null, catalog, ...seed, ...(choice === undefined ? [] : [choice])],
 		fetch: async (url, init) => {
-			if (String(url).includes('/pi-ai/models')) bodies.push(JSON.parse(init.body))
+			if (String(url).includes('/pi-ai/models')) {
+				bodies.push(JSON.parse(init.body))
+				return { status: 200, json: async () => reply ?? { ok: true, defaultInput: null } }
+			}
 			return { status: 200, json: async () => ({ ok: true }) }
 		}
 	})
@@ -757,4 +760,32 @@ test('pi-ai 卡：「新模型默认接受图片」开关随保存写入 / 清�
 	findButton(same.tree, 'save').props.onClick()
 	await new Promise((resolve) => setTimeout(resolve, 10))
 	assert.equal('defaultInput' in same.bodies[0], false, '关着本来就关着 → 不发')
+})
+
+test('pi-ai 卡：status 报了 defaultInput 时开关初值为勾选，直接保存不碰它', async () => {
+	const catalog = { phase: 'done', body: { ok: true, models: [{ id: 'gpt-6-astra', input: null }] } }
+	const { tree, bodies } = catalogCard({ status: { ...STATUS, defaultInput: ['text', 'image'] }, catalog })
+	assert.equal(flatten(findByClass(tree, 'dsh-llm-hub-picker__default')).find((n) => n && n.type === 'input').props.checked, true)
+	findButton(tree, 'save').props.onClick()
+	await new Promise((resolve) => setTimeout(resolve, 10))
+	assert.equal('defaultInput' in bodies[0], false, '已经是开着 → 不发')
+})
+
+test('pi-ai 卡：保存成功后以服务端结果回写 status.defaultInput 并复位开关，否则「开→保存→关→保存」第二次发不出 null', async () => {
+	// 回归（评审发现）：第一次保存后若不同步 status 并复位 choice，用户再关掉时
+	// imageDefaultChoice(false) === 过期的 currentDefault.includes('image')(false) → 判成「没变」→ 不发。
+	const catalog = { phase: 'done', body: { ok: true, models: [{ id: 'gpt-6-astra', input: null }] } }
+	const on = catalogCard({ catalog, seed: new Array(6).fill(undefined), choice: true, reply: { ok: true, defaultInput: ['text', 'image'] } })
+	findButton(on.tree, 'save').props.onClick()
+	await new Promise((resolve) => setTimeout(resolve, 10))
+	assert.deepEqual(on.bodies[0].defaultInput, ['text', 'image'], '第一次：开 → 写入')
+	// hook 顺序：0 = status，9 = 开关的用户选择
+	assert.deepEqual(on.hub.react._setters[0][0].defaultInput, ['text', 'image'], 'status 以服务端落盘结果回写')
+	assert.equal(on.hub.react._setters[9][0], null, '开关的用户选择复位为「没动过」')
+	// 失败的保存不回写：服务端没落盘，本地视图不能假装变了
+	const fail = catalogCard({ catalog, seed: new Array(6).fill(undefined), choice: true, reply: { ok: false } })
+	findButton(fail.tree, 'save').props.onClick()
+	await new Promise((resolve) => setTimeout(resolve, 10))
+	assert.equal(fail.hub.react._setters[0][0].defaultInput, undefined, '失败时 status 不动')
+	assert.equal(fail.hub.react._setters[9][0], true, '失败时开关保持用户的选择')
 })
