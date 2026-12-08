@@ -789,3 +789,27 @@ test('pi-ai 卡：保存成功后以服务端结果回写 status.defaultInput �
 	assert.equal(fail.hub.react._setters[0][0].defaultInput, undefined, '失败时 status 不动')
 	assert.equal(fail.hub.react._setters[9][0], true, '失败时开关保持用户的选择')
 })
+
+test('pi-ai 卡：智谱积分套餐的两条额度都渲染成进度条，明细与重置时间进 title', () => {
+	const balance = { ok: true, kind: 'quota', meaning: 'used', level: 'pro', items: [
+		{ label: '5h', percent: 33, resetsAt: '15:24', detail: '4028/12000' },
+		{ label: 'week', percent: 60, resetsAt: '09:00', detail: '36322/60000' }
+	] }
+	const hub = bootstrap({ seed: [STATUS, null, null, undefined, undefined, undefined, balance] })
+	const tree = hub.renderPiai('modelgo')
+	const group = findByClass(tree, 'dsh-llm-hub-quota-group')
+	assert.ok(group, '有额度就要渲染进度条组')
+	const bars = flatten(group).filter((n) => n && n.props && n.props.className === 'dsh-llm-hub-quota-bar')
+	assert.equal(bars.length, 2)
+	assert.deepEqual(bars.map((b) => textsOf(b)), [['5h', '33%', '(15:24 重置)'], ['week', '60%', '(09:00 重置)']])
+	assert.ok(bars[0].props.title.includes('used 4028/12000'), `积分明细进 title: ${bars[0].props.title}`)
+	assert.ok(bars[1].props.title.includes('used 36322/60000'))
+})
+
+test('pi-ai 卡：上游明确说没有套餐（available:false）时不显示额度 —— owner 2026-09-15 的既有约定', () => {
+	const balance = { ok: true, kind: 'plan', available: false, reason: 'no active token plan subscription', definitive: false }
+	const hub = bootstrap({ seed: [STATUS, null, null, undefined, undefined, undefined, balance] })
+	const tree = hub.renderPiai('modelgo')
+	assert.equal(findByClass(tree, 'dsh-llm-hub-quota-group'), undefined, '不印厂商原话，也没有空进度条')
+	assert.equal(textsOf(tree).includes('no active token plan subscription'), false)
+})
