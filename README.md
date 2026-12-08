@@ -227,7 +227,8 @@ harness）照常工作，不会让整个 boot 失败；用量卡显示「用量�
 domain spec 按官方 `DomainSpec` 写成**纯对象**，记录 schema 是 zod（本插件唯一的运行时依赖）。
 不 `import('@deepseek-ai/dsh-storage-domain')`：宿主从 0.2 起不再把宿主包投影进 profile
 （`dsh-app-boot` 启动时会清掉 `.dsh-module-fallback`），从插件安装位置 import 得到
-`ERR_MODULE_NOT_FOUND` —— 1.11.4 及之前在 web profile 下用量统计因此从未启用。
+`ERR_MODULE_NOT_FOUND` —— 1.11.4 及之前在 web profile 下用量统计因此从未启用。读记录走
+`entries()`：宿主 0.2.2 的 KvTable 没有 `list()`，旧代码的三处 `table.list()` 对真宿主恒为空。
 
 ## 余额预警（1.0.0 起）
 

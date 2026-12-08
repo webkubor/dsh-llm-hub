@@ -187,3 +187,65 @@ test('宿主缺 storageDomain 时 summary 路由带 reason，而不是只回 rea
 	assert.ok(payload.reason.length > 0, '没启用要说清原因，用量卡据此显示')
 	assert.deepEqual(payload.history, [])
 })
+
+test('宿主形状的表（没有 list()，只有 entries/keys/size/deleteMany）也要能聚合、导出、清空', async () => {
+	// 2026-12-08 评审用真 DomainFacility 实测：0.2.2-rc.5 的 KvTable 没有 list()。
+	// 此前三处 `typeof table.list === 'function' ? table.list() : []` 对真宿主恒为空 ——
+	// domain 能 open、记录能落盘，卡片却永远显示 0 次调用。
+	const mod = await import('../lib/index.js')
+	const store = new Map()
+	const table = {
+		get size() { return store.size },
+		get: (key) => store.get(key),
+		entries: () => store.entries(),
+		keys: () => store.keys(),
+		put: async (key, value) => { store.set(key, value) },
+		delete: async (key) => store.delete(key),
+		deleteMany: async (keys) => { for (const key of keys) store.delete(key) }
+		// 故意不提供 list()
+	}
+	const routes = new Map()
+	const ctx = {
+		llm: { listProviders: () => [], registerModelDiscovery: () => () => {} },
+		webServer: { register: (route) => { routes.set(route.path, route.handler); return () => routes.delete(route.path) } },
+		logger: { warn: () => {}, info: () => {} },
+		inject: (deps, cb) => {
+			if (!deps.includes('storageDomain')) return () => {}
+			cb({ storageDomain: { open: async (spec) => { assert.equal(spec, mod.USAGE_DOMAIN); return { table: () => table, close () {} } } } })
+			return () => {}
+		},
+		get: (name) => (name === 'llm' ? ctx.llm : undefined),
+		on: () => () => {},
+		emit: () => {},
+		effect: (fn) => { const d = fn(); return typeof d === 'function' ? d : () => {} }
+	}
+	mod.apply(ctx, { routing: { get: () => undefined }, warning: { get: () => undefined }, aliases: { get: () => undefined }, hooks: { get: () => undefined } })
+	const tick = () => new Promise((resolve) => setImmediate(resolve))
+	await tick() // 等 inject 回调里的 await open()
+	const entry = (model) => ({ provider: 'glm', model, at: Date.now(), usage: { inputTokens: 10, outputTokens: 5, cacheReadTokens: 0, cacheWriteTokens: 0, totalTokens: 15 }, finished: true })
+	mod.recordUsageInto(table, entry('glm-5.4'))
+	mod.recordUsageInto(table, entry('glm-5.3'))
+	mod.recordUsageInto(table, entry('glm-5.3'))
+	await tick() // put 是异步的
+	assert.equal(table.size, 3)
+	const call = async (path, method = 'GET') => {
+		const handler = routes.get(path)
+		assert.ok(handler, `路由未注册: ${path}`)
+		let status = 0
+		let body = ''
+		await handler({ method, url: path, headers: {} }, { writeHead: (code) => { status = code }, end: (payload) => { body = payload ?? '' } })
+		await tick() // 清空路由是 promise 链式应答
+		return { status, body }
+	}
+	const summary = JSON.parse((await call('/api/dsh-llm-hub/usage/summary')).body)
+	assert.equal(summary.ready, true)
+	assert.equal(summary.current.calls, 3, '没有 list() 也要能聚合出 3 次调用')
+	assert.deepEqual(summary.current.topModels.map((m) => [m.model, m.calls]), [['glm-5.3', 2], ['glm-5.4', 1]])
+	const csv = await call('/api/dsh-llm-hub/usage/export')
+	assert.equal(csv.status, 200)
+	assert.equal(csv.body.trim().split('\n').length, 4, '表头 + 3 行')
+	const cleared = JSON.parse((await call('/api/dsh-llm-hub/usage/clear', 'POST')).body)
+	assert.deepEqual(cleared, { ok: true, removed: 3 })
+	assert.equal(table.size, 0, 'deleteMany 清空')
+	assert.equal(JSON.parse((await call('/api/dsh-llm-hub/usage/summary')).body).current.calls, 0)
+})
