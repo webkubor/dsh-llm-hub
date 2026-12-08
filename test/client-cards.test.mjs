@@ -685,3 +685,76 @@ test('信息位：只读 —— 不该再发切换请求', () => {
 	assert.deepEqual(calls.filter((c) => c.startsWith('POST')), [],
 		'信息位是只读的，不该发任何写请求')
 })
+
+/** 找一张卡里的某个按钮：按文案 key 找（词典桩把 key 原样返回），且必须可点。 */
+const findButton = (tree, label) => flatten(tree).find((n) => n && n.props && typeof n.props.onClick === 'function' && textsOf(n).includes(label))
+
+/** 起一张拉到了目录的 pi-ai 卡，并记下写路由收到的载荷。 */
+function catalogCard({ status = STATUS, catalog, seed = [], choice } = {}) {
+	const bodies = []
+	const hub = bootstrap({
+		seed: [status, null, catalog, ...seed, ...(choice === undefined ? [] : [choice])],
+		fetch: async (url, init) => {
+			if (String(url).includes('/pi-ai/models')) bodies.push(JSON.parse(init.body))
+			return { status: 200, json: async () => ({ ok: true }) }
+		}
+	})
+	return { hub, tree: hub.renderPiai('modelgo'), bodies }
+}
+
+test('pi-ai 卡：拉到目录后，每个模型标出保存时会写入的输入类型与上下文；拿不准的不标', () => {
+	const catalog = { phase: 'done', body: { ok: true, models: [
+		{ id: 'glm-5.4', input: ['text', 'image'], contextWindow: 1048576 },
+		{ id: 'text-embedding-3-large', input: ['text'] },
+		{ id: 'MiniMax-M4', input: null, contextWindow: 400000 }
+	] } }
+	const { tree } = catalogCard({ catalog })
+	const items = flatten(tree).filter((n) => n && n.props && n.props.className === 'dsh-llm-hub-picker__item')
+	assert.equal(items.length, 3, '三个目录条目各一行')
+	assert.deepEqual(textsOf(items[0]), ['glm-5.4', 'inputImage', 'contextTag 1M'])
+	assert.ok(findByClass(items[0], 'dsh-llm-hub-picker__tag--image'), '图片标签走品牌色，和普通标签区分')
+	assert.deepEqual(textsOf(items[1]), ['text-embedding-3-large', 'inputText'])
+	assert.deepEqual(textsOf(items[2]), ['MiniMax-M4', 'contextTag 400k'], 'input 为 null 的不标输入类型，不冒充知道')
+	const toggle = findByClass(tree, 'dsh-llm-hub-picker__default')
+	assert.ok(toggle, '有「新模型默认接受图片」开关')
+	assert.equal(flatten(toggle).find((n) => n && n.type === 'input').props.checked, false,
+		'status 没报 defaultInput → 默认不勾')
+})
+
+test('pi-ai 卡：没动勾选就点保存，发的是已配置 id + 目录元数据，而不是空列表', async () => {
+	// 回归：selected 为 null 时曾被当成 []，一点「保存到配置」就把该 provider 的模型全清了。
+	const catalog = { phase: 'done', body: { ok: true, models: [
+		{ id: 'gpt-6-astra', input: ['text', 'image'], contextWindow: 922000 },
+		{ id: 'glm-5.4', input: ['text', 'image'] }
+	] } }
+	const { tree, bodies } = catalogCard({ catalog })
+	const save = findButton(tree, 'save')
+	assert.ok(save, '保存按钮在')
+	save.props.onClick()
+	await new Promise((resolve) => setTimeout(resolve, 10))
+	assert.equal(bodies.length, 1, '点一次保存发一次 POST')
+	assert.deepEqual(bodies[0].ids, ['gpt-6-astra'], '保存的是「已配置的」那一份')
+	assert.deepEqual(bodies[0].models, [{ id: 'gpt-6-astra', input: ['text', 'image'], contextWindow: 922000 }], '目录元数据随行')
+	assert.equal('defaultInput' in bodies[0], false, '没动开关就不碰 provider 的 defaultInput')
+})
+
+test('pi-ai 卡：「新模型默认接受图片」开关随保存写入 / 清除 defaultInput', async () => {
+	const catalog = { phase: 'done', body: { ok: true, models: [{ id: 'gpt-6-astra', input: null }] } }
+	// PiAiCard 的第 10 个 hook（下标 9）是开关的用户选择；true = 打开
+	const on = catalogCard({ catalog, seed: new Array(6).fill(undefined), choice: true })
+	assert.equal(flatten(findByClass(on.tree, 'dsh-llm-hub-picker__default')).find((n) => n && n.type === 'input').props.checked, true)
+	findButton(on.tree, 'save').props.onClick()
+	await new Promise((resolve) => setTimeout(resolve, 10))
+	assert.deepEqual(on.bodies[0].defaultInput, ['text', 'image'], '打开 → 写入')
+	// provider 已有 defaultInput: [text, image] 时关掉 → 发 null 清除
+	const off = catalogCard({ catalog, status: { ...STATUS, defaultInput: ['text', 'image'] }, seed: new Array(6).fill(undefined), choice: false })
+	assert.equal(flatten(findByClass(off.tree, 'dsh-llm-hub-picker__default')).find((n) => n && n.type === 'input').props.checked, false)
+	findButton(off.tree, 'save').props.onClick()
+	await new Promise((resolve) => setTimeout(resolve, 10))
+	assert.equal(off.bodies[0].defaultInput, null, '关掉 → 清除')
+	// 选择与现状一致时不动它
+	const same = catalogCard({ catalog, seed: new Array(6).fill(undefined), choice: false })
+	findButton(same.tree, 'save').props.onClick()
+	await new Promise((resolve) => setTimeout(resolve, 10))
+	assert.equal('defaultInput' in same.bodies[0], false, '关着本来就关着 → 不发')
+})
