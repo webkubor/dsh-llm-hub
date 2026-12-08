@@ -2,6 +2,13 @@
 
 本项目遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [1.13.1](https://github.com/webkubor/dsh-llm-hub/compare/v1.13.0...v1.13.1) (2026-12-08)
+
+
+### 🐛 Bug Fixes
+
+* 套餐余额不显示 —— 智谱 CREDIT_LIMIT / nextResetTime 适配，MiniMax 结构化回答归为 unavailable([#37](https://github.com/webkubor/dsh-llm-hub/issues/37)) ([8b6bd53](https://github.com/webkubor/dsh-llm-hub/commit/8b6bd53c8443cf1a334af825bc2153c807d75d88)), closes [#34](https://github.com/webkubor/dsh-llm-hub/issues/34)
+
 ## [1.13.0](https://github.com/webkubor/dsh-llm-hub/compare/v1.12.0...v1.13.0) (2026-12-08)
 
 
