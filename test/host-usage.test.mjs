@@ -135,3 +135,21 @@ test('accumulateInto —— 多次写同一月份应正确累加', () => {
 	assert.equal(bucket.byModel['a/m1'].inputTokens, 300)
 	assert.equal(bucket.byModel['b/m2'].calls, 1)
 })
+
+test('resolveContextWindowLimit & estimateSegmentShares —— 上下文上限与系统/消息/工具分段估算', async () => {
+	const { resolveContextWindowLimit, estimateSegmentShares } = await import('../lib/index.js')
+	assert.equal(resolveContextWindowLimit('gemini-4-hydrogen'), 512000)
+	assert.equal(resolveContextWindowLimit('claude-sonnet-4.5'), 200000)
+	assert.equal(resolveContextWindowLimit('deepseek-v4.1-flash'), 128000)
+
+	const fallback = estimateSegmentShares({})
+	assert.deepEqual(fallback, { system: 0.14, messages: 0.72, tools: 0.14 })
+
+	const measured = estimateSegmentShares({
+		system: 's'.repeat(200),
+		messages: [{ role: 'user', content: 'm'.repeat(600) }],
+		tools: [{ name: 't'.repeat(200) }]
+	})
+	assert.ok(measured.messages > measured.system)
+	assert.ok(Math.abs(measured.system + measured.messages + measured.tools - 1) <= 0.01)
+})
