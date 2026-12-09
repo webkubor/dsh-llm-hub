@@ -2,6 +2,13 @@
 
 本项目遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [1.13.3](https://github.com/webkubor/dsh-llm-hub/compare/v1.13.2...v1.13.3) (2026-12-09)
+
+
+### 🐛 Bug Fixes
+
+* **usage:** make context popover background opaque, raise z-index, and add routeChipNoSwitch i18n ([62241f0](https://github.com/webkubor/dsh-llm-hub/commit/62241f04af08a791ffbe2a34667eebf7c72b90e8))
+
 ## [1.13.2](https://github.com/webkubor/dsh-llm-hub/compare/v1.13.1...v1.13.2) (2026-12-08)
 
 
