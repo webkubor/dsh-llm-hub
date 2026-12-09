@@ -2,6 +2,13 @@
 
 本项目遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [1.13.5](https://github.com/webkubor/dsh-llm-hub/compare/v1.13.4...v1.13.5) (2026-12-09)
+
+
+### 🐛 Bug Fixes
+
+* **usage:** force inline opaque bg-base on popover to override Bloom _menu transparency and avoid cache wrap ([7cdecd4](https://github.com/webkubor/dsh-llm-hub/commit/7cdecd4f3ca5d76c58240fd6bd065c5b23870606))
+
 ## [1.13.4](https://github.com/webkubor/dsh-llm-hub/compare/v1.13.3...v1.13.4) (2026-12-09)
 
 
