@@ -2,6 +2,13 @@
 
 本项目遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [1.14.0](https://github.com/webkubor/dsh-llm-hub/compare/v1.13.5...v1.14.0) (2026-12-09)
+
+
+### ✨ Features
+
+* **usage:** add 3D liquid glass tube, spring micro-interactions, and optimistic live telemetry ([d36fd8e](https://github.com/webkubor/dsh-llm-hub/commit/d36fd8e6de62a6b2e7aabf4f5c11e4aad9293eb6))
+
 ## [1.13.5](https://github.com/webkubor/dsh-llm-hub/compare/v1.13.4...v1.13.5) (2026-12-09)
 
 
