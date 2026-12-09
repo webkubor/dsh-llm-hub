@@ -2,6 +2,13 @@
 
 本项目遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [1.13.4](https://github.com/webkubor/dsh-llm-hub/compare/v1.13.3...v1.13.4) (2026-12-09)
+
+
+### 🐛 Bug Fixes
+
+* **usage:** compact bottom pill to icons and lift opaque popover above composer ([6c2c357](https://github.com/webkubor/dsh-llm-hub/commit/6c2c3573121cfd66b3f221dc4bac5500b2c24a76))
+
 ## [1.13.3](https://github.com/webkubor/dsh-llm-hub/compare/v1.13.2...v1.13.3) (2026-12-09)
 
 
