@@ -85,7 +85,7 @@
     "icon.svg"
   ],
   "devDependencies": {
-    "@deepseek-ai/schemastery": "3.18.5"
+    "@deepseek-ai/schemastery": "3.19.0"
   },
   "dependencies": {
     "zod": "^4.6.7"
