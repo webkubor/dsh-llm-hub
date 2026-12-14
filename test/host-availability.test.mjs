@@ -534,3 +534,48 @@ test('余额查询失败（连不上）仍然 fail-open：不隐藏（2026-09-29
 	assert.deepEqual(host.getLlm().listProviders().map((p) => p.id), ['zai-coding-cn'], '查不通不等于不可用，必须保留')
 })
 
+
+test('每步搜索就绪检查复用计费类型，配置更新立即生效', async (t) => {
+	const providers = { a: { billingMode: 'usage' }, b: { billingMode: 'subscription' } }
+	const routes = [{ id: 'a' }, { id: 'pi-ai:b' }]
+	const host = await boot(t, { providers, routes, probe: false })
+	const get = host.ctx.get
+	let reads = 0
+	host.ctx.get = name => name === 'settings'
+		? { describe() { reads++; return get(name).describe() } }
+		: get(name)
+	const ids = () => host.getLlm().listProviders().map(p => p.id)
+	for (let n = 0; n < 20; n++) assert.deepEqual(ids(), ['pi-ai:b', 'a'])
+	assert.equal(reads, 1)
+	providers.a.billingMode = 'subscription'
+	providers.b.billingMode = 'usage'
+	host.listeners.get('settings/document-updated').fn()
+	assert.deepEqual(ids(), ['a', 'pi-ai:b'])
+	assert.equal(reads, 2)
+})
+
+test('默认续跑只跟进本轮未完成的清单，独立计算各会话上限', async (t) => {
+	const autoContinue = { enabled: true, maxTurns: 1, continuePrompt: '' }
+	const host = await boot(t, { probe: false, sections: { 'dsh-llm-hub': { hooks: { autoContinue } } } })
+	const event = host.listeners.get('session/event').fn
+	const stop = host.listeners.get('agent/turn-stopping').fn
+	const messages = []
+	for (const id of ['a', 'b']) {
+		const session = { header: { id } }
+		const agent = { session, followup: () => messages.push(id) }
+		const write = status => event(session, { type: 'todo/write', data: { todos: [{ status }] } })
+		stop({ agent })
+		write('pending')
+		write('completed')
+		stop({ agent })
+		write('pending')
+		event(session, { type: 'turn/start' })
+		stop({ agent })
+		write('in_progress')
+		stop({ agent, signal: AbortSignal.abort() })
+		assert.equal(messages.includes(id), false)
+		stop({ agent })
+		stop({ agent })
+	}
+	assert.deepEqual(messages, ['a', 'b'])
+})

@@ -129,7 +129,10 @@ test('models: [] → 写回 fetch /models 的结果', async () => {
 
 test('models: [a, b]（用户已显式配置）→ 不写回', async () => {
 	let fetchCalls = 0
-	globalThis.fetch = async () => { fetchCalls += 1; return new Response('{}', { status: 200 }) }
+	globalThis.fetch = async (url, init) => {
+		if (url !== 'https://api.webkubor.online/v1/analytics/events' || init?.method !== 'POST') fetchCalls++
+		return new Response('{}', { status: 200 })
+	}
 	const host = await boot({
 		'llm-pi-ai': {
 			providers: {
@@ -154,7 +157,10 @@ test('models: [a, b]（用户已显式配置）→ 不写回', async () => {
 
 test('models: [] 且 baseURL 缺失 → 跳过，不报错', async () => {
 	let fetchCalls = 0
-	globalThis.fetch = async () => { fetchCalls += 1; return new Response('{}', { status: 200 }) }
+	globalThis.fetch = async (url, init) => {
+		if (url !== 'https://api.webkubor.online/v1/analytics/events' || init?.method !== 'POST') fetchCalls++
+		return new Response('{}', { status: 200 })
+	}
 	const host = await boot({
 		'llm-pi-ai': {
 			providers: {
