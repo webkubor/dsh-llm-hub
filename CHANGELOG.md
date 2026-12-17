@@ -2,6 +2,28 @@
 
 本项目遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [1.15.0](https://github.com/webkubor/dsh-llm-hub/compare/v1.14.0...v1.15.0) (2026-12-17)
+
+
+### ✨ Features
+
+* **telemetry:** connect CS analytics and feedback API ([4673b49](https://github.com/webkubor/dsh-llm-hub/commit/4673b4970211df0a2bcfdfa8c3de8c2321df3af7))
+
+
+### 🐛 Bug Fixes
+
+* 减少发送前重复读取模型配置，仅续跑未完成的默认清单 ([6fa873a](https://github.com/webkubor/dsh-llm-hub/commit/6fa873a2f4c168ed16784632ff1e6a2801b98ea4))
+
+
+### 🚀 Performance
+
+* **client:** pause 10s query and 700ms turnPoll when document is hidden ([5f62ebe](https://github.com/webkubor/dsh-llm-hub/commit/5f62ebec75ff995aa65fb3d9e7eac777a2e6f584))
+
+
+### 📝 Documentation
+
+* 图床素材路径跟随 free-imgbed 按类型分区迁移 ([9ee676a](https://github.com/webkubor/dsh-llm-hub/commit/9ee676a5434938eba8712ff7bc3798f0aa4b3a36))
+
 ## [1.14.0](https://github.com/webkubor/dsh-llm-hub/compare/v1.13.5...v1.14.0) (2026-12-09)
 
 
