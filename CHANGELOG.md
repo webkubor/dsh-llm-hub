@@ -2,6 +2,13 @@
 
 本项目遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [1.16.0](https://github.com/webkubor/dsh-llm-hub/compare/v1.15.0...v1.16.0) (2026-12-17)
+
+
+### ✨ Features
+
+* **activity:** migrate 140-day activity heatmap with DSH 0.3 per-record support ([0258477](https://github.com/webkubor/dsh-llm-hub/commit/02584777c94cc4e7079af55c291e414a5e322258))
+
 ## [1.15.0](https://github.com/webkubor/dsh-llm-hub/compare/v1.14.0...v1.15.0) (2026-12-17)
 
 
