@@ -431,13 +431,11 @@ alias 成带 `--dangerously-skip-permissions` 的形式），而 launchd 起的�
 - ⚠️ 如果你在 `~/.dsh/.agent-presets/*/agent.cordis.yml` 里手工加过
   `tool-subagent-codex` 这类行，**删掉它们** —— 同一个 `toolName` 不能注册两次。
 
-### 为什么内核符号是动态 import
+### 为什么不 import 宿主包
 
-`@deepseek-ai/dsh-subagent` / `-session` 由宿主提供（profile 里经
-`.dsh-module-fallback` 解析），**仓库目录里解析不到**。顶部静态 import 会两头挨打：
-仓库内跑测试直接 `MODULE_NOT_FOUND`，线上一旦某个宿主版本少了其中一个导出，整个插件
-加载失败 —— 连余额和模型发现一起没了。惰性载入把风险关在这一段里。探测与注册这条
-启动路径完全不碰内核 import（空能力声明就地内联），只有真正 spawn 子进程时才载入。
+宿主从 0.2 起不再把 `@deepseek-ai/dsh-subagent` / `-session` 投影进 profile，从插件安装位置
+import 会得到 `ERR_MODULE_NOT_FOUND`。1.16.0 及之前因此出现「工具在、一委派就失败」。
+现在 cwd 校验、结果结算和 run 句柄都在 `lib/harness.js` 内实现，不依赖宿主包能否解析。
 
 ## 已知限制
 
