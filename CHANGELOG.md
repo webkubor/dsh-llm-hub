@@ -2,6 +2,13 @@
 
 本项目遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [1.16.1](https://github.com/webkubor/dsh-llm-hub/compare/v1.16.0...v1.16.1) (2026-12-24)
+
+
+### 🐛 Bug Fixes
+
+* **harness:** 外部 Agent 委派不再依赖宿主包，web profile 下恢复可用 ([#48](https://github.com/webkubor/dsh-llm-hub/issues/48)) ([20ef3c7](https://github.com/webkubor/dsh-llm-hub/commit/20ef3c7bd9847e78f563cd5aae50de70ba9c77a3)), refs [#41](https://github.com/webkubor/dsh-llm-hub/issues/41)
+
 ## [1.16.0](https://github.com/webkubor/dsh-llm-hub/compare/v1.15.0...v1.16.0) (2026-12-17)
 
 
