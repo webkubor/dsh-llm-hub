@@ -15,6 +15,9 @@
  */
 
 import assert from 'node:assert/strict'
+import { spawn } from 'node:child_process'
+import { readFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { test } from 'node:test'
 
 import { HARNESS_CATALOG, HARNESS_DEFINITIONS, applyHarness, createProvider, harnessArgv, harnessReport, printOutcome, textTask } from '../lib/harness.js'
@@ -183,6 +186,67 @@ test('被信号终止（exitCode 为 null）→ 抛，且说清是信号', () =>
 test('ANSI 上色的输出被剥干净', () => {
 	const result = printOutcome('p', 'codex', 0, '[32mPONG[0m\n', '')
 	assert.deepEqual(result.output, [{ type: 'text', text: 'PONG' }])
+})
+
+// ── 真的跑一次委派 ──────────────────────────────────────────────────────────
+
+/**
+ * 用真实子进程跑一次 provider.start()；CLI 换成 node 脚本，不调模型。
+ * @param script - 子进程执行的 JS。
+ * @param options - cwd 与取消信号。
+ * @returns run 句柄与日志。
+ */
+async function delegate(script, options = {}) {
+	const { ctx, logs } = createHost()
+	ctx.subprocess.spawn = (spec) => {
+		const child = spawn(spec.argv[0], spec.argv.slice(1), { cwd: spec.cwd, stdio: ['ignore', 'pipe', 'pipe'] })
+		const done = new Promise((resolve, reject) => {
+			child.on('error', reject)
+			child.on('close', (exitCode) => resolve({ exitCode }))
+		})
+		return { pid: child.pid, stdout: child.stdout, stderr: child.stderr, done, terminate: () => child.kill(), waitForExit: () => done }
+	}
+	const harness = { id: 'fake', bin: 'fake', args: () => ['-e', script] }
+	const run = await createProvider(ctx, harness, process.execPath).start({
+		prompt: [{ type: 'text', text: '干活' }],
+		signal: options.signal ?? new AbortController().signal,
+		parent: { session: { header: { cwd: options.cwd ?? tmpdir() } } }
+	})
+	return { run, logs }
+}
+
+test('不 import 宿主包：从插件安装位置解析不到，委派会在启动那一刻失败（#41）', () => {
+	const source = readFileSync(new URL('../lib/harness.js', import.meta.url), 'utf8')
+	assert.doesNotMatch(source, /(?:import\(|from )['"]@deepseek-ai\//)
+})
+
+test('委派成功 → completed，答案来自 stdout', async () => {
+	const { run } = await delegate("console.log('PONG')")
+	assert.equal(typeof run.id, 'string')
+	assert.deepEqual(await run.result, { output: [{ type: 'text', text: 'PONG' }], stopReason: 'completed' })
+	await run.dispose()
+})
+
+test('子进程失败 → result 不 reject，折成 error 并带诊断', async () => {
+	const { run, logs } = await delegate("console.error('auth failed'); process.exit(3)")
+	const result = await run.result
+	assert.equal(result.stopReason, 'error')
+	assert.match(result.diagnostic, /auth failed/)
+	assert.ok(logs.some(([level]) => level === 'warn'))
+	await run.dispose()
+})
+
+test('请求取消 → aborted，dispose 幂等', async () => {
+	const abort = new AbortController()
+	const { run } = await delegate('setInterval(() => {}, 1000)', { signal: abort.signal })
+	abort.abort()
+	assert.equal((await run.result).stopReason, 'aborted')
+	assert.equal(run.dispose(), run.dispose())
+	await run.dispose()
+})
+
+test('工作目录不存在 → 启动前就报清楚', async () => {
+	await assert.rejects(delegate('', { cwd: '/no/such/dir' }), /工作目录不可用/)
 })
 
 // ── 目录 ────────────────────────────────────────────────────────────────────

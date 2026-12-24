@@ -221,15 +221,12 @@ reads `.zshrc` at all.
   `~/.dsh/.agent-presets/*/agent.cordis.yml`, **delete them** — the same `toolName`
   cannot be registered twice.
 
-### Why kernel symbols are imported dynamically
+### Why it does not import host packages
 
-`@deepseek-ai/dsh-subagent` / `-session` are supplied by the host (resolved through
-`.dsh-module-fallback` inside a profile) and **cannot be resolved from the repository**.
-A top-level static import would fail both ways: `MODULE_NOT_FOUND` when running the
-repo's tests, and — should a host version ever drop one of those exports — a plugin
-that fails to load entirely, taking balance and model discovery down with it. Lazy
-loading confines that risk to this feature. Detection and registration never touch a
-kernel import at all: the empty capability advertisement is inlined.
+Since 0.2 the host no longer projects `@deepseek-ai/dsh-subagent` / `-session` into the
+profile, so importing them from the plugin's install location fails with
+`ERR_MODULE_NOT_FOUND`. Up to 1.16.0 the tools showed up but every delegation failed.
+Working-directory checks, result settlement and the run handle now live in `lib/harness.js`.
 
 ## Known limitation
 
